@@ -1,0 +1,20 @@
+Package: PowerAnalysisApp
+Title: Bayesian Power Analysis Tool
+Version: 1.0.0
+Date: 2026-03-03
+Author: Xynthia Kavelaars
+Maintainer: xynthia.kavelaars@ou.nl
+Description: Shiny application for computing required sample sizes 
+    in Bayesian analysis with binary outcome variables.
+Depends: R (>= 4.0)
+Imports:
+    shiny (>= 1.7.0),
+    shinyBS (>= 0.61),
+    bslib (>= 0.5.0),
+    MCMCpack (>= 1.6),
+    rhandsontable (>= 0.3),
+    shinyalert (>= 3.0),
+    shinyWidgets (>= 0.7)
+License: GPL-3
+URL: http://www.github.com/bmco_pwrShiny
+BugReports: http://www.github.com/bmco_pwrShiny/issues
