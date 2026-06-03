@@ -1,19 +1,39 @@
 rm(list = ls())
 
-# Packages
+#packages <- c(
+#  "shiny",
+#  "shinyBS",
+#  "bslib",
+#  "MCMCpack",
+#  "rhandsontable",
+#  "shinyalert", 
+#  "shinyWidgets",
+#  "shinyjs",
+#  "thematic"
+#)
+
+#for (pkg in packages) {
+#  if (!requireNamespace(pkg, quietly = TRUE)) {
+#    install.packages(pkg, repos = "https://cloud.r-project.org")
+#  }
+#  if (!library(pkg, character.only = TRUE, logical.return = TRUE)) {
+#    stop(paste("Package could not be loaded:", pkg))
+#  }
+#}
+
+
 library(shiny)
 library(shinyBS)
 library(bslib)
 library(MCMCpack)
 library(rhandsontable)
-library(shinyalert)
 library(shinyWidgets)
+library(shinyalert)
 library(shinyjs)
 library(thematic)
 
-# Set working directory to the folder containing this app.R
-setwd(dirname(rstudioapi::getSourceEditorContext()$path))
-r_bestanden <- list.files("R", pattern = "\\\\.R$", full.names = TRUE)
-invisible(lapply(r_bestanden, source))
+# Load all functions from R/ folder
+invisible(lapply(list.files("R", pattern = "\\.R$", full.names = TRUE), source))
 
 shinyApp(ui = ui, server = server)
+

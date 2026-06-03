@@ -59,16 +59,17 @@ Theta2Phi <- function(Theta, Rho = NULL, Phi111 = NULL){
 
 # Output: 
 # Phi: Vector of 2^2 multinomial proportions
-Theta2PhiBivariate <- function(Theta,Rho){
+Theta2PhiBivariate <- function(Theta, Rho){
   Phi11 <- Rho[2,1] * sqrt(prod(Theta)*prod(1-Theta)) + prod(Theta)
-  Phi <- c(Phi11, Theta[1]-Phi11, Theta[2]-Phi11,1-Theta[1]-Theta[2]+Phi11)
+  Phi <- c(Phi11, Theta[1]-Phi11, Theta[2]-Phi11, 1-Theta[1]-Theta[2]+Phi11)
   
-  if(any(Phi<0)){
-    stop("Error. At least one parameter < 0")
-  }else{
+  if(any(Phi < 0)){
+    # Vervang de cryptische stop door een heldere melding die tryCatch opvangt
+    stop("The combination of success probabilities and correlation results in negative joint probabilities. Please adjust your inputs.")
+  } else {
     return(Phi)
   }
- }
+}
 
 #### 2.2 Theta2PhiTrivariate: Transform trivariate binomial proportion to multinomial proportions ####
 # Function to transform a trivariate binomial proportion to its multinomial proportions.

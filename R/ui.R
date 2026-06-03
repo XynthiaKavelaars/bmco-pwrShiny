@@ -1,4 +1,3 @@
-# ui.R
 ui <- bslib::page_sidebar(
   theme = bslib::bs_theme(
     version      = 5,
@@ -233,16 +232,16 @@ ui <- bslib::page_sidebar(
       .prior-summary-table td:first-child { font-weight: 600; text-align: left; padding-left: 8px; }
 
       /* ===================== RESPONSIVE PLOTS ===================== */
-      /* Plots never stretch beyond their rendered width; maintain aspect ratio */
+      /* Prevent cards from choking heights; scale seamlessly across aspect ratios */
       .shiny-plot-output { max-width: 100%; display: block; }
       .shiny-plot-output img { max-width: 100% !important; height: auto !important; display: block; }
       /* Scrollable plot wrappers only show scrollbar when needed */
-      .plot-scroll-wrap { overflow-x: auto; overflow-y: hidden; width: 100%; }
+      .plot-scroll-wrap { overflow-x: auto; overflow-y: hidden; width: 100%; padding-bottom: 5px; }
 
       /* ===================== FLEXIBLE CARD HEIGHTS ===================== */
-      .bslib-card { min-height: 320px; }
+      .bslib-card { min-height: 400px; height: auto !important; }
       /* Allow tab content to scroll naturally without clipping tables/plots */
-      .tab-content > .tab-pane { overflow: visible; padding-bottom: 8px; }
+      .tab-content > .tab-pane { overflow: visible; padding-bottom: 12px; }
 
       /* ===================== COMPUTE BUTTON – loading state ===================== */
       #compute.computing {
@@ -271,7 +270,6 @@ ui <- bslib::page_sidebar(
       #dark_toggle:hover { border-color: var(--primary-color); color: var(--primary-color); }
       body.dark-mode #dark_toggle { color: #fbbf24; }
     ")),
-    
     tags$script(HTML("
       // ---- Dark mode toggle ----
       $(document).on('click', '#dark_toggle', function() {
@@ -282,6 +280,7 @@ ui <- bslib::page_sidebar(
           Shiny.setInputValue('dark_mode', isDark, {priority: 'event'});
         }
         window.dispatchEvent(new Event('resize'));
+        setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 250);
       });
 
       // ---- Compute button: show spinner while busy ----
@@ -293,7 +292,6 @@ ui <- bslib::page_sidebar(
             .addClass('computing')
             .prop('disabled', true);
       });
-      // Re-enable once Shiny signals completion (custom message from server)
       Shiny.addCustomMessageHandler('compute_done', function(msg) {
         var $btn = $('#compute');
         $btn.html($btn.data('orig-label') ||
@@ -302,9 +300,6 @@ ui <- bslib::page_sidebar(
             .prop('disabled', false);
       });
 
-      // Re-render Handsontable widgets when the 'es' radio changes.
-      // rHandsontable inside conditionalPanel renders while hidden (display:none),
-      // so its layout is wrong. A window resize event forces Handsontable to recalculate.
       $(document).on('shiny:inputchanged', function(event) {
         if (event.name === 'es' || event.name === 'n_outcome') {
           setTimeout(function() {
@@ -313,8 +308,6 @@ ui <- bslib::page_sidebar(
         }
       });
 
-      // Preserve sidebar + window scroll position on every Shiny output update.
-      // Without this, Shiny's DOM updates can cause the page to scroll to top.
       $(document).on('shiny:value', function() {
         var sidebarEl = document.querySelector('.bslib-sidebar-layout > .sidebar');
         var savedSidebar = sidebarEl ? sidebarEl.scrollTop : 0;
@@ -324,9 +317,15 @@ ui <- bslib::page_sidebar(
           window.scrollTo({ top: savedWindow, behavior: 'instant' });
         }, 50);
       });
-    "))
+    ")),
+    tags$script(
+      defer = NA,
+      src = "https://cloud.umami.is/script.js",
+      `data-website-id` = "303970fa-4ce3-4e5e-98b9-a2cb82a5647d",
+      `data-auto-track` = "true"
+    )
   ),
-  useShinyjs(),
+  shinyjs::useShinyjs(),
   
   title = div(
     style = "display:flex; justify-content:space-between; align-items:center; width:100%;",
@@ -354,33 +353,32 @@ ui <- bslib::page_sidebar(
       
       bslib::accordion_panel("Effect size",
                              uiOutput("input_es"),
-                             # Conditional Panels remain functionally the same but benefit from global CSS
                              conditionalPanel("input.es == 'theta' && input.n_outcome == 'two'",
                                               h6("Group A"),
-                                              fluidRow(column(6, rHandsontableOutput("hot_thetaA1")), column(6, rHandsontableOutput("hot_thetaA2"))),
+                                              fluidRow(column(6, rhandsontable::rHandsontableOutput("hot_thetaA1")), column(6, rhandsontable::rHandsontableOutput("hot_thetaA2"))),
                                               h6("Group B"),
-                                              fluidRow(column(6, rHandsontableOutput("hot_thetaB1")), column(6, rHandsontableOutput("hot_thetaB2"))),
+                                              fluidRow(column(6, rhandsontable::rHandsontableOutput("hot_thetaB1")), column(6, rhandsontable::rHandsontableOutput("hot_thetaB2"))),
                                               h6("Correlations"),
                                               fluidRow(
-                                                column(6, autonumericInput("rhoA", "Trt A", min=-1, max=1, value=0)),
-                                                column(6, autonumericInput("rhoB", "Trt B", min=-1, max=1, value=0))
+                                                column(6, shinyWidgets::autonumericInput("rhoA", "Group A", min=-1, max=1, value=0)),
+                                                column(6, shinyWidgets::autonumericInput("rhoB", "Group B", min=-1, max=1, value=0))
                                               )
                              ),
                              conditionalPanel("input.es == 'phi' && input.n_outcome == 'two'",
-                                              h6("Group A"), rHandsontableOutput("hot_phiA_biv"), br(),
-                                              h6("Group B"), rHandsontableOutput("hot_phiB_biv")
+                                              h6("Group A"), rhandsontable::rHandsontableOutput("hot_phiA_biv"), br(),
+                                              h6("Group B"), rhandsontable::rHandsontableOutput("hot_phiB_biv")
                              ),
                              conditionalPanel("input.es == 'data' && input.n_outcome == 'two'",
-                                              h6("Group A"), rHandsontableOutput("hot_sA"), br(),
-                                              h6("Group B"), rHandsontableOutput("hot_sB")
+                                              h6("Group A"), rhandsontable::rHandsontableOutput("hot_sA"), br(),
+                                              h6("Group B"), rhandsontable::rHandsontableOutput("hot_sB")
                              ),
                              conditionalPanel("input.es == 'theta' && input.n_outcome == 'one'",
-                                              h6("Group A"), rHandsontableOutput("hot_phiA_univ"), br(),
-                                              h6("Group B"), rHandsontableOutput("hot_phiB_univ")
+                                              h6("Group A"), rhandsontable::rHandsontableOutput("hot_phiA_univ"), br(),
+                                              h6("Group B"), rhandsontable::rHandsontableOutput("hot_phiB_univ")
                              ),
                              conditionalPanel("input.es == 'data' && input.n_outcome == 'one'",
-                                              h6("Group A"), rHandsontableOutput("hot_sA_univ"), br(),
-                                              h6("Group B"), rHandsontableOutput("hot_sB_univ")
+                                              h6("Group A"), rhandsontable::rHandsontableOutput("hot_sA_univ"), br(),
+                                              h6("Group B"), rhandsontable::rHandsontableOutput("hot_sB_univ")
                              )
       ),
       
@@ -396,10 +394,10 @@ ui <- bslib::page_sidebar(
       
       bslib::accordion_panel("Criteria",
                              fluidRow(
-                               column(6, autonumericInput("alpha", "Alpha (\u03b1)", min=0, max=1, value=0.05)),
-                               column(6, autonumericInput("power", "Power (1-\u03b2)", min=0, max=1, value=0.80))
+                               column(6, shinyWidgets::autonumericInput("alpha", "Alpha (\u03b1)", min=0, max=1, value=0.05)),
+                               column(6, shinyWidgets::autonumericInput("power", "Power (1-\u03b2)", min=0, max=1, value=0.80))
                              ),
-                             autonumericInput("nmax", "Max N per group", min=1, value=1000, decimalPlaces=0)
+                             shinyWidgets::autonumericInput("nmax", "Max N per group", min=1, value=1000, decimalPlaces=0)
       )
     ),
     br(),
@@ -418,8 +416,10 @@ ui <- bslib::page_sidebar(
     bslib::navset_card_tab(
       id = "viz_tabs", title = "Visualizations",
       bslib::nav_panel("Posterior \u03b8",
-                       div(style="max-width:380px;",
-                           plotOutput("plot_posttheta", width="100%", height="380px")
+                       div(class="plot-scroll-wrap",
+                           div(style="max-width:400px; width:100%;",
+                               plotOutput("plot_posttheta", width="100%", height="380px")
+                           )
                        )
       ),
       bslib::nav_panel("Posterior \u03b4", uiOutput("render_plot_delta")),

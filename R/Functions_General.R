@@ -98,7 +98,11 @@ PlotPost <- function(PostA=PostA,
   # theta_2 = phi_11 + phi_01 = cols 1+3
 
   if(diff==FALSE){
-    par(mar=c(5,5,2,2), mgp=c(3.7,1.5,0))
+    par(
+      mar    = c(4, 4.5, 2, 0.5),
+      mgp    = c(2.8, 0.7, 0),
+      family = "sans"
+    )
     plot(NULL, xlim=c(0,1), ylim=c(0,1),
          las=1, xaxs="i", yaxs="i",
          main="",
@@ -112,13 +116,19 @@ PlotPost <- function(PostA=PostA,
     contour(table(cut(rowSums(PostB[,c(1,2)]),breaks=seq(0,1,0.02)),
                   cut(rowSums(PostB[,c(1,3)]),breaks=seq(0,1,0.02))),
             col=CLR_B, lwd=2.50, nlevels=6, drawlabels=FALSE, add=TRUE)
-    legend("topright", fill=c(CLR_B,CLR_A), legend=c("A", "B"))
+    legend("topright", lwd=2.5, col=c(CLR_A, CLR_B), legend=c("A", "B"), bty="n")
+   # legend("topright", fill=c(CLR_A,CLR_B), legend=c("A", "B"))
   }
   
   if(diff==TRUE){
     DiffAB <- PostA-PostB
     
-    par(mar=c(5,5,2,2), mgp=c(3.7,1.5,0))
+    par(
+      mar    = c(4, 4.5, 2, 0.5),
+      mgp    = c(2.8, 0.7, 0),
+      family = "sans"
+    )
+    
     plot(NULL, xlim=c(-1,1), ylim=c(-1,1),
          las=1, xaxs="i", yaxs="i",
          main="",

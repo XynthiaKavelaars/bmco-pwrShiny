@@ -1,7 +1,7 @@
 ### Disclaimer ####
 disclaimer_text <- '
 <h2>bmco-pwr: Bayesian analysis with Multiple Categorical Outcomes - Power analysis </h2>
-<p>Version 0.0.1, created by <a href="https://www.researchgate.net/profile/Xynthia-Kavelaars">Xynthia Kavelaars</a>    
+<p>Version 0.0.2, created by <a href="https://www.researchgate.net/profile/Xynthia-Kavelaars">Xynthia Kavelaars</a>    
 <a id="cy-effective-orcid-url" class="underline" href="https://orcid.org/0000-0003-1600-3153" target="orcid.widget"
 rel="me noopener noreferrer" style="vertical-align: top"> <img src="https://orcid.org/sites/default/files/images/orcid_16x16.png"
 style="width: 1em; margin-inline-start: 0.5em" alt="ORCID iD icon"/></a>
@@ -29,6 +29,9 @@ Bayesian Multivariate Logistic Regression for Superiority and Inferiority Decisi
 </li>
 </ul>
 <p></p>
+
+<p>A vignette can soon be found at <a href="https://xynthiakavelaars.github.io/OpenInferenceLab">Teh Open Inference Lab</a></p>
+
 
 <p>Bayesian analyses with multiple correlated binary outcomes can be performed with the <code>bmco</code> package in <code>R</code>. 
 The <code>bmco</code> package can be found at <a href="https://www.github.com/XynthiaKavelaars/bmco">https://www.github.com/XynthiaKavelaars/bmco</a>.</p>

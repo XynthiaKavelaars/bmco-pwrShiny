@@ -278,7 +278,7 @@ PlotPower <- function(phiA, phiB, priorA, priorB, n, rule, w1.i = NULL, w2.i = N
   if(rule %in% c("s1", "s2", "ci")){
     W <- c(w1.i, w2.i)
   }
- 
+  
   posteriorSA <- phiA * n + priorA
   posteriorSB <- phiB * n + priorB
   
@@ -291,42 +291,62 @@ PlotPower <- function(phiA, phiB, priorA, priorB, n, rule, w1.i = NULL, w2.i = N
   
   RhoA <- ComputeRhoMultivariate(posteriorPhiA)
   RhoB <- ComputeRhoMultivariate(posteriorPhiB)
-
+  
   range_theta <- seq(0,1,0.05)
   range_rho <- seq(-1,1,0.05)
   
-   if(trt == "trtA"){
-     powerA1 <- powerA2 <- vector("list", length(range_theta))
-     powerRhoA <- vector("list", length(range_rho))
-   for(i in 1:length(range_theta)){
- # ThetaA1
-    powerA1[[i]] <- tryCatch({
-      phi_new <- Theta2Phi(c(range_theta[i], ThetaA[2]), RhoA)
-      if(rule == "all"){
-        ComputePowerAll(phiA = phi_new, phiB = posteriorPhiB, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
-      }else if(rule == "any"){
-        ComputePowerAny(phiA = phi_new, phiB = posteriorPhiB, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
-      }else if(rule %in% c("s1", "s2", "ci")){
-        ComputePowerComp(phiA = phi_new, phiB = posteriorPhiB, weights = W, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
-      }
-    }, error = function(e){
-      e$message
-    })
+  # Fetch global application theme states safely
+  current_bg <- par("bg")
+  current_fg <- par("fg")
+  
+  # Initialize the 3-panel horizontal rendering matrix
+  layout(matrix(1:3, nrow = 1, byrow = TRUE))
+  
+  # Apply unified graphics parameters to scale text profiles natively
+  par(
+    bg = current_bg, 
+    fg = current_fg, 
+    col.axis = current_fg, 
+    col.lab = current_fg, 
+    col.main = current_fg,
+    mar = c(4.5, 5.2, 3.5, 1), 
+    mgp = c(2.2, 0.5, 0),      
+    cex = 2.0                  
+  )
+  
+  if(trt == "trtA"){
+    powerA1 <- powerA2 <- vector("list", length(range_theta))
+    powerRhoA <- vector("list", length(range_rho))
+    for(i in 1:length(range_theta)){
+      # ThetaA1
+      powerA1[[i]] <- tryCatch({
+        phi_new <- Theta2Phi(c(range_theta[i], ThetaA[2]), RhoA)
+        if(rule == "all"){
+          ComputePowerAll(phiA = phi_new, phiB = posteriorPhiB, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
+        }else if(rule == "any"){
+          ComputePowerAny(phiA = phi_new, phiB = posteriorPhiB, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
+        }else if(rule %in% c("s1", "s2", "ci")){
+          ComputePowerComp(phiA = phi_new, phiB = posteriorPhiB, weights = W, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
+        }
+      }, error = function(e){
+        e$message
+      })
+      
+      # ThetaA2
+      powerA2[[i]] <- tryCatch({
+        phi_new <- Theta2Phi(c(ThetaA[1], range_theta[i]), RhoA)
+        if(rule == "all"){
+          ComputePowerAll(phiA = phi_new, phiB = posteriorPhiB, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
+        }else if(rule == "any"){
+          ComputePowerAny(phiA = phi_new, phiB = posteriorPhiB, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
+        }else if(rule %in% c("s1", "s2", "ci")){
+          ComputePowerComp(phiA = phi_new, phiB = posteriorPhiB, weights = W, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
+        }
+      }, error = function(e){
+        e$message
+      })
+    }  
     
-    # ThetaA2
-    powerA2[[i]] <- tryCatch({
-      phi_new <- Theta2Phi(c(ThetaA[1], range_theta[i]), RhoA)
-      if(rule == "all"){
-        ComputePowerAll(phiA = phi_new, phiB = posteriorPhiB, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
-      }else if(rule == "any"){
-        ComputePowerAny(phiA = phi_new, phiB = posteriorPhiB, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
-      }else if(rule %in% c("s1", "s2", "ci")){
-        ComputePowerComp(phiA = phi_new, phiB = posteriorPhiB, weights = W, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
-      }
-    }, error = function(e){
-      e$message
-    })
-  }  
     # RhoA
     for(i in 1:length(range_rho)){
       powerRhoA[[i]] <- tryCatch({
@@ -342,98 +362,135 @@ PlotPower <- function(phiA, phiB, priorA, priorB, n, rule, w1.i = NULL, w2.i = N
         e$message
       })
     }
-     
-     xA1 <- IndPwr(powerA1)
-     xA2 <- IndPwr(powerA2)
-     xRhoA <- IndPwr(powerRhoA)
-     
-     layout(matrix(1:3, nrow = 1, byrow = TRUE))
-     plot(NULL, xlim = c(0,1), ylim = c(0,1), xaxs="i", yaxs="i", 
-          las = 1, xlab = expression(theta[A]^1), ylab = "Power")
-     points(x = range_theta[xA1$first:xA1$last], y = powerA1[xA1$first:xA1$last], pch = 20)
-     abline(h = pwr, lty = 2, col = "red")
-     
-     plot(NULL, xlim = c(0,1), ylim = c(0,1), xaxs="i", yaxs="i", 
-          las = 1, xlab = expression(theta[A]^2), ylab = "Power")
-     points(x = range_theta[xA2$first:xA2$last], y = powerA2[xA2$first:xA2$last], pch = 20)
-     abline(h = pwr, lty = 2, col = "red")
-     
-     plot(NULL, xlim = c(-1,1), ylim = c(0,1), xaxs="i", yaxs="i", 
-          las = 1, xlab = expression(rho[A]), ylab = "Power")
-     points(x = range_rho[xRhoA$first:xRhoA$last], y = powerRhoA[xRhoA$first:xRhoA$last], pch = 20)
-     abline(h = pwr, lty = 2, col = "red")
-     
-    }else if(trt == "trtB"){
+    
+    xA1 <- IndPwr(powerA1)
+    xA2 <- IndPwr(powerA2)
+    xRhoA <- IndPwr(powerRhoA)
+    
+    # Subplot 1: Theta A1
+    plot(x = range_theta[xA1$first:xA1$last], y = powerA1[xA1$first:xA1$last], 
+         xlim = c(0,1), ylim = c(0,1), xaxs="i", yaxs="i", type = "o",
+         pch = 16, las = 1, axes = FALSE, xlab = "", ylab = "")
+    axis(1, at = seq(0, 1, 0.2)) 
+    axis(2, at = seq(0, 1, 0.2), las = 1)
+    box()
+    title(xlab = expression("Success Probability " ~ theta[A]^1))
+    title(ylab = "Power")
+    title(main = expression("Varying " ~ theta[A]^1))
+    abline(h = pwr, lty = 2, col = "red", lwd = 1.5)
+    
+    # Subplot 2: Theta A2
+    plot(x = range_theta[xA2$first:xA2$last], y = powerA2[xA2$first:xA2$last], 
+         xlim = c(0,1), ylim = c(0,1), xaxs="i", yaxs="i", type = "o",
+         pch = 16, las = 1, axes = FALSE, xlab = "", ylab = "")
+    axis(1, at = seq(0, 1, 0.2))
+    axis(2, at = seq(0, 1, 0.2), las = 1)
+    box()
+    title(xlab = expression("Success Probability " ~ theta[A]^2))
+    title(ylab = "Power")
+    title(main = expression("Varying " ~ theta[A]^2))
+    abline(h = pwr, lty = 2, col = "red", lwd = 1.5)
+    
+    # Subplot 3: Rho A
+    plot(x = range_rho[xRhoA$first:xRhoA$last], y = powerRhoA[xRhoA$first:xRhoA$last], 
+         xlim = c(-1,1), ylim = c(0,1), xaxs="i", yaxs="i", type = "o",
+         pch = 16, las = 1, axes = FALSE, xlab = "", ylab = "")
+    axis(1, at = seq(-1, 1, 0.5))
+    axis(2, at = seq(0, 1, 0.2), las = 1)
+    box()
+    title(xlab = expression("Correlation " ~ rho[A]))
+    title(ylab = "Power")
+    title(main = expression("Varying " ~ rho[A]))
+    abline(h = pwr, lty = 2, col = "red", lwd = 1.5)
+    
+  }else if(trt == "trtB"){
     powerB1 <- powerB2 <- vector("list", length(range_theta))
     powerRhoB <- vector("list", length(range_rho))
     
     for(i in 1:length(range_theta)){
       # ThetaB1
-    powerB1[[i]] <- tryCatch({
-      phi_new <- Theta2Phi(c(range_theta[i], ThetaB[2]), RhoB)
-      if(rule == "all"){
-        ComputePowerAll(phiA = posteriorPhiA, phiB = phi_new, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
-      }else if(rule == "any"){
-        ComputePowerAny(phiA = posteriorPhiA, phiB = phi_new, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
-      }else if(rule %in% c("s1", "s2", "ci")){
-        ComputePowerComp(phiA = posteriorPhiA, phiB = phi_new, weights = W, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
-      }  
-    }, error = function(e){
-      e$message
-    })
-  
-  # ThetaB2
-    powerB2[[i]] <- tryCatch({
-      phi_new <- Theta2Phi(c(ThetaB[1], range_theta[i]), RhoB)
-      if(rule == "all"){
-        ComputePowerAll(phiA = posteriorPhiA, phiB = phi_new, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
-      }else if(rule == "any"){
-        ComputePowerAny(phiA = posteriorPhiA, phiB = phi_new, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
-      }else if(rule %in% c("s1", "s2", "ci")){
-        ComputePowerComp(phiA = posteriorPhiA, phiB = phi_new, weights = W, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
-      }  
-    }, error = function(e){
-      e$message
-    })
+      powerB1[[i]] <- tryCatch({
+        phi_new <- Theta2Phi(c(range_theta[i], ThetaB[2]), RhoB)
+        if(rule == "all"){
+          ComputePowerAll(phiA = posteriorPhiA, phiB = phi_new, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
+        }else if(rule == "any"){
+          ComputePowerAny(phiA = posteriorPhiA, phiB = phi_new, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
+        }else if(rule %in% c("s1", "s2", "ci")){
+          ComputePowerComp(phiA = posteriorPhiA, phiB = phi_new, weights = W, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
+        }   
+      }, error = function(e){
+        e$message
+      })
+      
+      # ThetaB2
+      powerB2[[i]] <- tryCatch({
+        phi_new <- Theta2Phi(c(ThetaB[1], range_theta[i]), RhoB)
+        if(rule == "all"){
+          ComputePowerAll(phiA = posteriorPhiA, phiB = phi_new, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
+        }else if(rule == "any"){
+          ComputePowerAny(phiA = posteriorPhiA, phiB = phi_new, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
+        }else if(rule %in% c("s1", "s2", "ci")){
+          ComputePowerComp(phiA = posteriorPhiA, phiB = phi_new, weights = W, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
+        }   
+      }, error = function(e){
+        e$message
+      })
     }
-  
-  for(i in 1:length(range_rho)){
-    # RhoB
-    powerRhoB[[i]] <- tryCatch({
-      phi_new <- Theta2Phi(ThetaB, matrix(c(1,range_rho[i], range_rho[i], 1), nrow = 2))
-      if(rule == "all"){
-        ComputePowerAll(phiA = posteriorPhiA, phiB = phi_new, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
-      }else if(rule == "any"){
-        ComputePowerAny(phiA = posteriorPhiA, phiB = phi_new, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
-      }else if(rule %in% c("s1", "s2", "ci")){
-        ComputePowerComp(phiA = posteriorPhiA, phiB = phi_new, weights = W, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
-      }  
-    }, error = function(e){
-      e$message
-    })
-  }
+    
+    for(i in 1:length(range_rho)){
+      # RhoB
+      powerRhoB[[i]] <- tryCatch({
+        phi_new <- Theta2Phi(ThetaB, matrix(c(1,range_rho[i], range_rho[i], 1), nrow = 2))
+        if(rule == "all"){
+          ComputePowerAll(phiA = posteriorPhiA, phiB = phi_new, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
+        }else if(rule == "any"){
+          ComputePowerAny(phiA = posteriorPhiA, phiB = phi_new, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
+        }else if(rule %in% c("s1", "s2", "ci")){
+          ComputePowerComp(phiA = posteriorPhiA, phiB = phi_new, weights = W, n = n, alpha = alpha, one.sided = one.sided, post = TRUE) 
+        }   
+      }, error = function(e){
+        e$message
+      })
+    }
     
     xB1 <- IndPwr(powerB1)
     xB2 <- IndPwr(powerB2)
     xRhoB <- IndPwr(powerRhoB)
     
-    layout(matrix(1:3, nrow = 1, byrow = TRUE))
-      plot(NULL, xlim = c(0,1), ylim = c(0,1), xaxs="i", yaxs="i", 
-         las = 1, xlab = expression(theta[B]^1), ylab = "Power")
-    points(x = range_theta[xB1$first:xB1$last], y = powerB1[xB1$first:xB1$last], pch = 20)
-    abline(h = pwr, lty = 2, col = "red")
+    # Subplot 1: Theta B1
+    plot(x = range_theta[xB1$first:xB1$last], y = powerB1[xB1$first:xB1$last], 
+         xlim = c(0,1), ylim = c(0,1), xaxs="i", yaxs="i", type = "o",
+         pch = 16, las = 1, axes = FALSE, xlab = "", ylab = "")
+    axis(1, at = seq(0, 1, 0.2))
+    axis(2, at = seq(0, 1, 0.2), las = 1)
+    box()
+    title(xlab = expression("Success Probability " ~ theta[B]^1))
+    title(ylab = "Power")
+    title(main = expression("Varying " ~ theta[B]^1))
+    abline(h = pwr, lty = 2, col = "red", lwd = 1.5)
     
-    plot(NULL, xlim = c(0,1), ylim = c(0,1), xaxs="i", yaxs="i", 
-         las = 1, xlab = expression(theta[B]^2), ylab = "Power")
-    points(x = range_theta[xB2$first:xB2$last], y = powerB2[xB2$first:xB2$last], pch = 20)
-    abline(h = pwr, lty = 2, col = "red")
+    # Subplot 2: Theta B2
+    plot(x = range_theta[xB2$first:xB2$last], y = powerB2[xB2$first:xB2$last], 
+         xlim = c(0,1), ylim = c(0,1), xaxs="i", yaxs="i", type = "o",
+         pch = 16, las = 1, axes = FALSE, xlab = "", ylab = "")
+    axis(1, at = seq(0, 1, 0.2))
+    axis(2, at = seq(0, 1, 0.2), las = 1)
+    box()
+    title(xlab = expression("Success Probability " ~ theta[B]^2))
+    title(ylab = "Power")
+    title(main = expression("Varying " ~ theta[B]^2))
+    abline(h = pwr, lty = 2, col = "red", lwd = 1.5)
     
-    plot(NULL, xlim = c(-1,1), ylim = c(0,1), xaxs="i", yaxs="i", 
-         las = 1, xlab = expression(rho[B]), ylab = "Power")
-    points(x = range_rho[xRhoB$first:xRhoB$last], y = powerRhoB[xRhoB$first:xRhoB$last], pch = 20)
-    abline(h = pwr, lty = 2, col = "red")
-    
-    
+    # Subplot 3: Rho B
+    plot(x = range_rho[xRhoB$first:xRhoB$last], y = powerRhoB[xRhoB$first:xRhoB$last], 
+         xlim = c(-1,1), ylim = c(0,1), xaxs="i", yaxs="i", type = "o",
+         pch = 16, las = 1, axes = FALSE, xlab = "", ylab = "")
+    axis(1, at = seq(-1, 1, 0.5))
+    axis(2, at = seq(0, 1, 0.2), las = 1)
+    box()
+    title(xlab = expression("Correlation " ~ rho[B]))
+    title(ylab = "Power")
+    title(main = expression("Varying " ~ rho[B]))
+    abline(h = pwr, lty = 2, col = "red", lwd = 1.5)
   }
-  
-  }
+}
